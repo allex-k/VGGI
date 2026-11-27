@@ -33,7 +33,7 @@ varying vec3 vNormal;
 void main() {
     vec3 normal = normalize(vNormal);
     // // Alternative normal from fragment derivatives:
-    // vec3 normal = normalize(cross(dFdx(vPosition), dFdy(vPosition)));
+    //vec3 normal = normalize(cross(dFdx(vPosition), dFdy(vPosition)));
     if (!gl_FrontFacing) {
         normal = -normal;
     }
