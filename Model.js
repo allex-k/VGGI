@@ -1,27 +1,32 @@
 // Constructor
 function Model(name) {
     this.name = name;
-    this.iVertexBuffer = gl.createBuffer();
+    this.iVertexPosBuff = gl.createBuffer();
+    this.iIndexBuff = gl.createBuffer();
     this.count = 0;
-    this.n = 80; // num vertices per polyline
-    this.vertices = CreateSurfaceData(-0.8, 0.8, this.n);
+    this.n = 200; // num vertices per polyline
+    this.vertices = CreateSurfaceVertexPositions(-0.8, 0.8, this.n);
+    this.indexes = CreateSurfaceVertexIndexes(this.n);
   
-    gl.bindBuffer(gl.ARRAY_BUFFER, this.iVertexBuffer);
+    gl.bindBuffer(gl.ARRAY_BUFFER, this.iVertexPosBuff);
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(this.vertices), gl.STREAM_DRAW);
+
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, this.iIndexBuff);
+    gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, this.indexes, gl.STREAM_DRAW);
+
+    // set the vertex attribute pointer to the buffer containing the vertex positions
+    gl.bindBuffer(gl.ARRAY_BUFFER, this.iVertexPosBuff);
+    gl.vertexAttribPointer(shProgram.iAttribVertex, 3, gl.FLOAT, false, 0, 0);
+    gl.enableVertexAttribArray(shProgram.iAttribVertex);
 
     this.count = this.vertices.length/3;
 
     this.Draw = function() {
-
-        gl.bindBuffer(gl.ARRAY_BUFFER, this.iVertexBuffer);
-        gl.vertexAttribPointer(shProgram.iAttribVertex, 3, gl.FLOAT, false, 0, 0);
-        gl.enableVertexAttribArray(shProgram.iAttribVertex);
-        
+        gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, this.iIndexBuff);
         for (let i=0; i<this.n*2; i++) {
-            gl.drawArrays(gl.LINE_STRIP, i*this.n, this.n);
+            
+            gl.drawElements(gl.TRIANGLE_STRIP, this.n*2, gl.UNSIGNED_SHORT, i*this.n*2);
         }
-        // gl.drawArrays(gl.LINE_STRIP, 0, this.count);
-        //gl.drawArrays(gl.LINES, 0, this.count);
     }
 }
 
@@ -33,7 +38,7 @@ const cos = a => Math.cos(a);
 const tg  = a => Math.tan(a);
 const pi = Math.PI
 
-function CreateSurfaceData(start = -1, end = 1, n = 8)
+function CreateSurfaceVertexPositions(start = -1, end = 1, n = 20)
 {
     function linspace(start, stop, num, endpoint = true) {
         const div = endpoint ? (num - 1) : num;
@@ -52,7 +57,8 @@ function CreateSurfaceData(start = -1, end = 1, n = 8)
     const x = (u, v) => c*u + v*(sin(phi) + tg(alpha)*cos(phi)*cos(theta(u)))
     const y = (u, v) => v*tg(alpha)*sin(theta(u))
     const z = (u, v) => H + v*(tg(alpha)*sin(phi)*cos(theta(u))-cos(phi))
-    // U lines 
+     
+    // vertices
     for (let i=0; i<n; i++){
         for (let j=0; j<n; j++)
         {
@@ -60,13 +66,28 @@ function CreateSurfaceData(start = -1, end = 1, n = 8)
         }
     }
 
-    // V lines 
-    for (let j=0; j<n; j++){
-        for (let i=0; i<n; i++)
-        {
-            vertexList.push(x(u[i], v[j]), y(u[i], v[j]), z(u[i], v[j]))
-        }
-    }
+    // for (let j=0; j<n; j++){
+    //     for (let i=0; i<n; i++)
+    //     {
+    //         vertexList.push(x(u[i], v[j]), y(u[i], v[j]), z(u[i], v[j]))
+    //     }
+    // }
+
+    // // U lines
+    // for (let i=0; i<n; i++){
+    //     for (let j=0; j<n; j++)
+    //     {
+    //         vertexList.push(x(u[i], v[j]), y(u[i], v[j]), z(u[i], v[j]))
+    //     }
+    // }
+
+    // // V lines 
+    // for (let j=0; j<n; j++){
+    //     for (let i=0; i<n; i++)
+    //     {
+    //         vertexList.push(x(u[i], v[j]), y(u[i], v[j]), z(u[i], v[j]))
+    //     }
+    // }
 
     // // ==== Parabola ====
     // // U lines
@@ -95,4 +116,20 @@ function CreateSurfaceData(start = -1, end = 1, n = 8)
     // }
 
     return vertexList;
+}
+
+function CreateSurfaceVertexIndexes(n=20)
+{
+    //for triangle strips
+    let indexList = new Uint16Array(2*n*(n-1));
+    let k = 0;
+    for(let r=0; r<n-1; r++) // r - row, c - column
+    {
+        for(let c=0; c<n; c++)
+        {
+            indexList[k++] = r*n + c;
+            indexList[k++] = (r+1)*n + c;
+        }
+    }
+    return indexList;
 }

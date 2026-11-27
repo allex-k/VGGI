@@ -4,8 +4,10 @@
 const vertexShaderSource = `
 attribute vec3 vertex;
 uniform mat4 ModelViewProjectionMatrix;
+varying vec3 vPosition;
 
 void main() {
+    vPosition = vertex;
     gl_Position = ModelViewProjectionMatrix * vec4(vertex,1.0);
 }`;
 
@@ -19,6 +21,8 @@ const fragmentShaderSource = `
 #endif
 
 uniform vec4 color;
+varying vec3 vPosition;
+
 void main() {
     gl_FragColor = color;
 }`;
