@@ -18,6 +18,7 @@ function ShaderProgram(name, program) {
     this.iColor = -1;
     // Location of the uniform matrix representing the combined transformation.
     this.iModelViewProjectionMatrix = -1;
+    this.iModelViewMatrix = -1;
 
     this.Use = function() {
         gl.useProgram(this.prog);
@@ -48,6 +49,7 @@ function draw() {
        combined transformation matrix, and send that to the shader program. */
     let modelViewProjection = m4.multiply(projection, matAccum1 );
 
+    gl.uniformMatrix4fv(shProgram.iModelViewMatrix, false, matAccum1 );
     gl.uniformMatrix4fv(shProgram.iModelViewProjectionMatrix, false, modelViewProjection );
     
     /* Draw the six faces of a cube, with different colors. */
@@ -58,12 +60,17 @@ function draw() {
 
 /* Initialize the WebGL context. Called from init() */
 function initGL() {
+    if (!gl.getExtension("OES_standard_derivatives")) {
+        throw new Error("The OES_standard_derivatives extension is not supported");
+    }
+
     let prog = createProgram( gl, vertexShaderSource, fragmentShaderSource );
 
     shProgram = new ShaderProgram('Basic', prog);
     shProgram.Use();
 
     shProgram.iAttribVertex              = gl.getAttribLocation(prog, "vertex");
+    shProgram.iModelViewMatrix           = gl.getUniformLocation(prog, "ModelViewMatrix");
     shProgram.iModelViewProjectionMatrix = gl.getUniformLocation(prog, "ModelViewProjectionMatrix");
     shProgram.iColor                     = gl.getUniformLocation(prog, "color");
 

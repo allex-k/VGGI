@@ -3,17 +3,20 @@
 // Vertex shader
 const vertexShaderSource = `
 attribute vec3 vertex;
+uniform mat4 ModelViewMatrix;
 uniform mat4 ModelViewProjectionMatrix;
 varying vec3 vPosition;
 
 void main() {
-    vPosition = vertex;
+    vPosition = (ModelViewMatrix * vec4(vertex, 1.0)).xyz;
     gl_Position = ModelViewProjectionMatrix * vec4(vertex,1.0);
 }`;
 
 
 // Fragment shader
 const fragmentShaderSource = `
+#extension GL_OES_standard_derivatives : enable
+
 #ifdef GL_FRAGMENT_PRECISION_HIGH
    precision highp float;
 #else
@@ -24,5 +27,25 @@ uniform vec4 color;
 varying vec3 vPosition;
 
 void main() {
-    gl_FragColor = color;
+    vec3 normal = normalize(cross(dFdx(vPosition), dFdy(vPosition)));
+    if (!gl_FrontFacing) {
+        normal = -normal;
+    }
+
+    const vec3 ambientLight = vec3(0.02, 0.03, 0.14);
+    const vec3 pointLightPosition = vec3(-3.0, 4.0, 5.0);
+    vec3 lightDirection = normalize(pointLightPosition - vPosition);
+    vec3 viewDirection = normalize(-vPosition);
+    float diffuse = max(dot(normal, lightDirection), 0.0);
+    float specular = 0.0;
+
+    if (diffuse > 0.0) {
+        vec3 reflectionDirection = reflect(-lightDirection, normal);
+        specular = pow(max(dot(viewDirection, reflectionDirection), 0.0), 32.0);
+    }
+
+    vec3 litColor = ambientLight
+        + color.rgb * diffuse
+        + vec3(0.8) * specular;
+    gl_FragColor = vec4(litColor, color.a);
 }`;
