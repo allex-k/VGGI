@@ -1,4 +1,5 @@
-# PA #1
-Twice Oblique Trochoid Cylindroid wire-frame model
+# PA №2
+Practical assignment #2 (Lighting)
+by Kravchuk Oleksandr ТР-61мп
 
-![screenshot](./screenshots/PA1_screenshot_2.JPG)
+![screenshot](./screenshots/PA2_screenshot.JPG.JPG)
