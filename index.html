@@ -23,9 +23,15 @@
 <p id="message">Drag your mouse on the model to rotate it.<br>
 (On a touch screen, you can use your finger.)</p>
 
+<div id="granularity-controls">
+    <label for="u-granularity">U granularity: <output id="u-granularity-value">200</output></label>
+    <input id="u-granularity" type="range" min="2" max="255" value="200">
+    <label for="v-granularity">V granularity: <output id="v-granularity-value">200</output></label>
+    <input id="v-granularity" type="range" min="2" max="255" value="200">
+</div>
 
 <div id="canvas-holder">
-   <canvas width="800" height="800" id="webglcanvas" style="background-color:red"></canvas>
+   <canvas width="800" height="600" id="webglcanvas" style="background-color:red"></canvas>
 </div>
 
 

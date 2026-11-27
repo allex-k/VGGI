@@ -14,6 +14,7 @@ function ShaderProgram(name, program) {
 
     // Location of the attribute variable in the shader program.
     this.iAttribVertex = -1;
+    this.iAttribNormal = -1;
     // Location of the uniform specifying a color for the primitive.
     this.iColor = -1;
     // Location of the uniform matrix representing the combined transformation.
@@ -30,11 +31,13 @@ function ShaderProgram(name, program) {
  * way to draw with WebGL.  Here, the geometry is so simple that it doesn't matter.)
  */
 function draw() { 
+    gl.viewport(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight);
     gl.clearColor(0,0.1,0.2,1);
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     
     /* Set the values of the projection transformation */
-    let projection = m4.perspective(Math.PI/4, 1, 0.1, 50);
+    let aspectRatio = gl.drawingBufferWidth / gl.drawingBufferHeight;
+    let projection = m4.perspective(Math.PI/4, aspectRatio, 0.1, 50);
     
     /* Get the view matrix from the SimpleRotator object.*/
     let modelView = spaceball.getViewMatrix();
@@ -70,6 +73,7 @@ function initGL() {
     shProgram.Use();
 
     shProgram.iAttribVertex              = gl.getAttribLocation(prog, "vertex");
+    shProgram.iAttribNormal              = gl.getAttribLocation(prog, "normal");
     shProgram.iModelViewMatrix           = gl.getUniformLocation(prog, "ModelViewMatrix");
     shProgram.iModelViewProjectionMatrix = gl.getUniformLocation(prog, "ModelViewProjectionMatrix");
     shProgram.iColor                     = gl.getUniformLocation(prog, "color");
@@ -138,6 +142,19 @@ function init() {
     }
 
     spaceball = new TrackballRotator(canvas, draw, 0);
+    const uSlider = document.getElementById("u-granularity");
+    const vSlider = document.getElementById("v-granularity");
+    const uValue = document.getElementById("u-granularity-value");
+    const vValue = document.getElementById("v-granularity-value");
+    const updateGranularity = () => {
+        uValue.textContent = uSlider.value;
+        vValue.textContent = vSlider.value;
+        surface.SetGranularity(Number(uSlider.value), Number(vSlider.value));
+        draw();
+    };
+    uSlider.addEventListener("input", updateGranularity);
+    vSlider.addEventListener("input", updateGranularity);
+
     canvas.addEventListener("wheel", event => {
         event.preventDefault();
         zoomDistance = Math.max(4, Math.min(30, zoomDistance * Math.exp(event.deltaY * 0.001)));

@@ -2,30 +2,50 @@
 function Model(name) {
     this.name = name;
     this.iVertexPosBuff = gl.createBuffer();
+    this.iNormalBuff = gl.createBuffer();
     this.iIndexBuff = gl.createBuffer();
     this.count = 0;
-    this.n = 200; // num vertices per polyline
-    this.vertices = CreateSurfaceVertexPositions(-0.8, 0.8, this.n);
-    this.indexes = CreateSurfaceVertexIndexes(this.n);
-  
-    gl.bindBuffer(gl.ARRAY_BUFFER, this.iVertexPosBuff);
-    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(this.vertices), gl.STREAM_DRAW);
-
-    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, this.iIndexBuff);
-    gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, this.indexes, gl.STREAM_DRAW);
+    this.uCount = 200;
+    this.vCount = 200;
+    this.vertices = [];
+    this.indexes = new Uint16Array(0);
 
     // set the vertex attribute pointer to the buffer containing the vertex positions
     gl.bindBuffer(gl.ARRAY_BUFFER, this.iVertexPosBuff);
     gl.vertexAttribPointer(shProgram.iAttribVertex, 3, gl.FLOAT, false, 0, 0);
     gl.enableVertexAttribArray(shProgram.iAttribVertex);
 
-    this.count = this.vertices.length/3;
+    gl.bindBuffer(gl.ARRAY_BUFFER, this.iNormalBuff);
+    gl.vertexAttribPointer(shProgram.iAttribNormal, 3, gl.FLOAT, false, 0, 0);
+    gl.enableVertexAttribArray(shProgram.iAttribNormal);
+
+    this.SetGranularity = function(uCount, vCount) {
+        this.uCount = uCount;
+        this.vCount = vCount;
+        this.vertices = CreateSurfaceVertexPositions(-0.8, 0.8, uCount, vCount);
+        this.normals = CreateSurfaceVertexNormals(this.vertices, uCount, vCount);
+        this.indexes = CreateSurfaceVertexIndexes(uCount, vCount);
+        this.count = this.vertices.length / 3;
+
+        gl.bindBuffer(gl.ARRAY_BUFFER, this.iVertexPosBuff);
+        gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(this.vertices), gl.STREAM_DRAW);
+        gl.bindBuffer(gl.ARRAY_BUFFER, this.iNormalBuff);
+        gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(this.normals), gl.STREAM_DRAW);
+        gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, this.iIndexBuff);
+        gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, this.indexes, gl.STREAM_DRAW);
+    };
+
+    this.SetGranularity(this.uCount, this.vCount);
 
     this.Draw = function() {
         gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, this.iIndexBuff);
-        for (let i=0; i<this.n*2; i++) {
-            
-            gl.drawElements(gl.TRIANGLE_STRIP, this.n*2, gl.UNSIGNED_SHORT, i*this.n*2);
+        for (let i = 0; i < this.uCount - 1; i++) {
+            gl.drawElements(
+                gl.TRIANGLE_STRIP,
+                this.vCount * 2,
+                gl.UNSIGNED_SHORT,
+                i * this.vCount * 2 * Uint16Array.BYTES_PER_ELEMENT
+            );
         }
     }
 }
@@ -38,7 +58,7 @@ const cos = a => Math.cos(a);
 const tg  = a => Math.tan(a);
 const pi = Math.PI
 
-function CreateSurfaceVertexPositions(start = -1, end = 1, n = 20)
+function CreateSurfaceVertexPositions(start = -1, end = 1, uCount = 20, vCount = uCount)
 {
     function linspace(start, stop, num, endpoint = true) {
         const div = endpoint ? (num - 1) : num;
@@ -46,9 +66,9 @@ function CreateSurfaceVertexPositions(start = -1, end = 1, n = 20)
         return Array.from({length: num}, (_, i) => start + step * i);
     }
 
-    u = linspace(start, end, n);
-    v = linspace(start*3, end*3, n);
-    vertexList = [];
+    const u = linspace(start, end, uCount);
+    const v = linspace(start * 3, end * 3, vCount);
+    const vertexList = [];
     
     // ==== Twice Oblique Trochoid Cylindroid ====
     const H = 0, c = 5, alpha = 0.033*pi, phi = 0;
@@ -59,8 +79,8 @@ function CreateSurfaceVertexPositions(start = -1, end = 1, n = 20)
     const z = (u, v) => H + v*(tg(alpha)*sin(phi)*cos(theta(u))-cos(phi))
      
     // vertices
-    for (let i=0; i<n; i++){
-        for (let j=0; j<n; j++)
+    for (let i = 0; i < uCount; i++){
+        for (let j = 0; j < vCount; j++)
         {
             vertexList.push(x(u[i], v[j]), y(u[i], v[j]), z(u[i], v[j]))
         }
@@ -118,18 +138,49 @@ function CreateSurfaceVertexPositions(start = -1, end = 1, n = 20)
     return vertexList;
 }
 
-function CreateSurfaceVertexIndexes(n=20)
+function CreateSurfaceVertexIndexes(uCount = 20, vCount = uCount)
 {
     //for triangle strips
-    let indexList = new Uint16Array(2*n*(n-1));
+    let indexList = new Uint16Array(2 * vCount * (uCount - 1));
     let k = 0;
-    for(let r=0; r<n-1; r++) // r - row, c - column
+    for(let r = 0; r < uCount - 1; r++) // r - row, c - column
     {
-        for(let c=0; c<n; c++)
+        for(let c = 0; c < vCount; c++)
         {
-            indexList[k++] = r*n + c;
-            indexList[k++] = (r+1)*n + c;
+            indexList[k++] = r * vCount + c;
+            indexList[k++] = (r + 1) * vCount + c;
         }
     }
     return indexList;
+}
+
+function CreateSurfaceVertexNormals(vertices, uCount, vCount)
+{
+    const normals = [];
+    const positionAt = (u, v) => {
+        const offset = (u * vCount + v) * 3;
+        return [vertices[offset], vertices[offset + 1], vertices[offset + 2]];
+    };
+
+    for (let u = 0; u < uCount; u++) {
+        for (let v = 0; v < vCount; v++) {
+            const uTangentStart = positionAt(Math.max(u - 1, 0), v);
+            const uTangentEnd = positionAt(Math.min(u + 1, uCount - 1), v);
+            const vTangentStart = positionAt(u, Math.max(v - 1, 0));
+            const vTangentEnd = positionAt(u, Math.min(v + 1, vCount - 1));
+
+            const tangentU = uTangentEnd.map((value, axis) => value - uTangentStart[axis]);
+            const tangentV = vTangentEnd.map((value, axis) => value - vTangentStart[axis]);
+            const normal = [
+                tangentU[1] * tangentV[2] - tangentU[2] * tangentV[1],
+                tangentU[2] * tangentV[0] - tangentU[0] * tangentV[2],
+                tangentU[0] * tangentV[1] - tangentU[1] * tangentV[0]
+            ];
+            const length = Math.hypot(normal[0], normal[1], normal[2]);
+
+            normals.push(normal[0] / length, normal[1] / length, normal[2] / length);
+        }
+    }
+
+    return normals;
 }
