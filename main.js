@@ -5,6 +5,9 @@ let surface;                    // A surface model
 let shProgram;                  // A shader program
 let spaceball;                  // A SimpleRotator object that lets the user rotate the view by mouse.
 let zoomDistance = 10;
+const lightOrbitRadius = 5;
+const lightOrbitHeight = 3;
+const lightOrbitSpeed = 0.0005;
 
 // Constructor
 function ShaderProgram(name, program) {
@@ -20,6 +23,7 @@ function ShaderProgram(name, program) {
     // Location of the uniform matrix representing the combined transformation.
     this.iModelViewProjectionMatrix = -1;
     this.iModelViewMatrix = -1;
+    this.iLightPosition = -1;
 
     this.Use = function() {
         gl.useProgram(this.prog);
@@ -30,7 +34,7 @@ function ShaderProgram(name, program) {
  * (Note that the use of the above drawPrimitive function is not an efficient
  * way to draw with WebGL.  Here, the geometry is so simple that it doesn't matter.)
  */
-function draw() { 
+function draw(time = performance.now()) {
     gl.viewport(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight);
     gl.clearColor(0,0.1,0.2,1);
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
@@ -54,6 +58,13 @@ function draw() {
 
     gl.uniformMatrix4fv(shProgram.iModelViewMatrix, false, matAccum1 );
     gl.uniformMatrix4fv(shProgram.iModelViewProjectionMatrix, false, modelViewProjection );
+    const lightAngle = time * lightOrbitSpeed;
+    const lightPosition = m4.transformPoint(matAccum1, [
+        lightOrbitRadius * Math.cos(lightAngle),
+        lightOrbitHeight,
+        lightOrbitRadius * Math.sin(lightAngle)
+    ]);
+    gl.uniform3fv(shProgram.iLightPosition, lightPosition);
     
     /* Draw the six faces of a cube, with different colors. */
     gl.uniform4fv(shProgram.iColor, [1,0,1,1] );
@@ -76,6 +87,7 @@ function initGL() {
     shProgram.iAttribNormal              = gl.getAttribLocation(prog, "normal");
     shProgram.iModelViewMatrix           = gl.getUniformLocation(prog, "ModelViewMatrix");
     shProgram.iModelViewProjectionMatrix = gl.getUniformLocation(prog, "ModelViewProjectionMatrix");
+    shProgram.iLightPosition             = gl.getUniformLocation(prog, "lightPosition");
     shProgram.iColor                     = gl.getUniformLocation(prog, "color");
 
     surface = new Model('Surface');
@@ -161,5 +173,9 @@ function init() {
         draw();
     }, { passive: false });
 
-    draw();
+    const animate = time => {
+        draw(time);
+        requestAnimationFrame(animate);
+    };
+    requestAnimationFrame(animate);
 }

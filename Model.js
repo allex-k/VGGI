@@ -23,7 +23,7 @@ function Model(name) {
         this.uCount = uCount;
         this.vCount = vCount;
         this.vertices = CreateSurfaceVertexPositions(-0.8, 0.8, uCount, vCount);
-        this.normals = CreateSurfaceVertexNormals(this.vertices, uCount, vCount);
+        this.normals = CreateSurfaceVertexNormals(uCount, vCount, -0.8, 0.8);
         this.indexes = CreateSurfaceVertexIndexes(uCount, vCount);
         this.count = this.vertices.length / 3;
 
@@ -58,6 +58,34 @@ const cos = a => Math.cos(a);
 const tg  = a => Math.tan(a);
 const pi = Math.PI
 
+function EvaluateSurface(u, v)
+{
+    const H = 0, c = 5, alpha = 0.033*pi, phi = 0;
+    const p = 12*pi, theta0 = 0.5;
+    const theta = p*u + theta0;
+    const sinTheta = sin(theta);
+    const cosTheta = cos(theta);
+    const tanAlpha = tg(alpha);
+
+    return {
+        position: [
+            c*u + v*(sin(phi) + tanAlpha*cos(phi)*cosTheta),
+            v*tanAlpha*sinTheta,
+            H + v*(tanAlpha*sin(phi)*cosTheta-cos(phi))
+        ],
+        tangentU: [
+            c - v*tanAlpha*cos(phi)*sinTheta*p,
+            v*tanAlpha*cosTheta*p,
+            -v*tanAlpha*sin(phi)*sinTheta*p
+        ],
+        tangentV: [
+            sin(phi) + tanAlpha*cos(phi)*cosTheta,
+            tanAlpha*sinTheta,
+            tanAlpha*sin(phi)*cosTheta-cos(phi)
+        ]
+    };
+}
+
 function CreateSurfaceVertexPositions(start = -1, end = 1, uCount = 20, vCount = uCount)
 {
     function linspace(start, stop, num, endpoint = true) {
@@ -70,19 +98,11 @@ function CreateSurfaceVertexPositions(start = -1, end = 1, uCount = 20, vCount =
     const v = linspace(start * 3, end * 3, vCount);
     const vertexList = [];
     
-    // ==== Twice Oblique Trochoid Cylindroid ====
-    const H = 0, c = 5, alpha = 0.033*pi, phi = 0;
-    const p = 12*pi, theta0 = 0.5;
-    const theta = u => p*u + theta0
-    const x = (u, v) => c*u + v*(sin(phi) + tg(alpha)*cos(phi)*cos(theta(u)))
-    const y = (u, v) => v*tg(alpha)*sin(theta(u))
-    const z = (u, v) => H + v*(tg(alpha)*sin(phi)*cos(theta(u))-cos(phi))
-     
     // vertices
     for (let i = 0; i < uCount; i++){
         for (let j = 0; j < vCount; j++)
         {
-            vertexList.push(x(u[i], v[j]), y(u[i], v[j]), z(u[i], v[j]))
+            vertexList.push(...EvaluateSurface(u[i], v[j]).position);
         }
     }
 
@@ -154,23 +174,19 @@ function CreateSurfaceVertexIndexes(uCount = 20, vCount = uCount)
     return indexList;
 }
 
-function CreateSurfaceVertexNormals(vertices, uCount, vCount)
+function CreateSurfaceVertexNormals(uCount, vCount, start = -1, end = 1)
 {
     const normals = [];
-    const positionAt = (u, v) => {
-        const offset = (u * vCount + v) * 3;
-        return [vertices[offset], vertices[offset + 1], vertices[offset + 2]];
-    };
+    const uStep = (end - start) / (uCount - 1);
+    const vStart = start * 3;
+    const vEnd = end * 3;
+    const vStep = (vEnd - vStart) / (vCount - 1);
 
     for (let u = 0; u < uCount; u++) {
         for (let v = 0; v < vCount; v++) {
-            const uTangentStart = positionAt(Math.max(u - 1, 0), v);
-            const uTangentEnd = positionAt(Math.min(u + 1, uCount - 1), v);
-            const vTangentStart = positionAt(u, Math.max(v - 1, 0));
-            const vTangentEnd = positionAt(u, Math.min(v + 1, vCount - 1));
-
-            const tangentU = uTangentEnd.map((value, axis) => value - uTangentStart[axis]);
-            const tangentV = vTangentEnd.map((value, axis) => value - vTangentStart[axis]);
+            const point = EvaluateSurface(start + u*uStep, vStart + v*vStep);
+            const tangentU = point.tangentU;
+            const tangentV = point.tangentV;
             const normal = [
                 tangentU[1] * tangentV[2] - tangentU[2] * tangentV[1],
                 tangentU[2] * tangentV[0] - tangentU[0] * tangentV[2],
