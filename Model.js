@@ -3,6 +3,8 @@ function Model(name) {
     this.name = name;
     this.iVertexPosBuff = gl.createBuffer();
     this.iNormalBuff = gl.createBuffer();
+    this.iTexCoordBuff = gl.createBuffer();
+    this.iTangentBuff = gl.createBuffer();
     this.iIndexBuff = gl.createBuffer();
     this.count = 0;
     this.uCount = 200;
@@ -19,11 +21,21 @@ function Model(name) {
     gl.vertexAttribPointer(shProgram.iAttribNormal, 3, gl.FLOAT, false, 0, 0);
     gl.enableVertexAttribArray(shProgram.iAttribNormal);
 
+    gl.bindBuffer(gl.ARRAY_BUFFER, this.iTexCoordBuff);
+    gl.vertexAttribPointer(shProgram.iAttribTexCoord, 2, gl.FLOAT, false, 0, 0);
+    gl.enableVertexAttribArray(shProgram.iAttribTexCoord);
+
+    gl.bindBuffer(gl.ARRAY_BUFFER, this.iTangentBuff);
+    gl.vertexAttribPointer(shProgram.iAttribTangent, 3, gl.FLOAT, false, 0, 0);
+    gl.enableVertexAttribArray(shProgram.iAttribTangent);
+
     this.SetGranularity = function(uCount, vCount) {
         this.uCount = uCount;
         this.vCount = vCount;
         this.vertices = CreateSurfaceVertexPositions(-0.8, 0.8, uCount, vCount);
         this.normals = CreateSurfaceVertexNormals(uCount, vCount, -0.8, 0.8);
+        this.texCoords = CreateSurfaceVertexTexCoords(uCount, vCount);
+        this.tangents = CreateSurfaceVertexTangents(uCount, vCount, -0.8, 0.8);
         this.indexes = CreateSurfaceVertexIndexes(uCount, vCount);
         this.count = this.vertices.length / 3;
 
@@ -31,6 +43,10 @@ function Model(name) {
         gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(this.vertices), gl.STREAM_DRAW);
         gl.bindBuffer(gl.ARRAY_BUFFER, this.iNormalBuff);
         gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(this.normals), gl.STREAM_DRAW);
+        gl.bindBuffer(gl.ARRAY_BUFFER, this.iTexCoordBuff);
+        gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(this.texCoords), gl.STREAM_DRAW);
+        gl.bindBuffer(gl.ARRAY_BUFFER, this.iTangentBuff);
+        gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(this.tangents), gl.STREAM_DRAW);
         gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, this.iIndexBuff);
         gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, this.indexes, gl.STREAM_DRAW);
     };
@@ -48,6 +64,35 @@ function Model(name) {
             );
         }
     }
+}
+
+function CreateSurfaceVertexTexCoords(uCount, vCount)
+{
+    const texCoords = [];
+    for (let u = 0; u < uCount; u++) {
+        for (let v = 0; v < vCount; v++) {
+            texCoords.push(u / (uCount - 1), v / (vCount - 1));
+        }
+    }
+    return texCoords;
+}
+
+function CreateSurfaceVertexTangents(uCount, vCount, start = -1, end = 1)
+{
+    const tangents = [];
+    const uStep = (end - start) / (uCount - 1);
+    const vStart = start * 3;
+    const vEnd = end * 3;
+    const vStep = (vEnd - vStart) / (vCount - 1);
+
+    for (let u = 0; u < uCount; u++) {
+        for (let v = 0; v < vCount; v++) {
+            const point = EvaluateSurface(start + u*uStep, vStart + v*vStep);
+            tangents.push(...point.tangentU);
+        }
+    }
+
+    return tangents;
 }
 
 function deg2rad(angle) {
