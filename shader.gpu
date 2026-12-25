@@ -6,6 +6,8 @@ attribute vec3 vertex;
 attribute vec3 normal;
 uniform mat4 ModelViewMatrix;
 uniform mat4 ModelViewProjectionMatrix;
+uniform bool isLightMarker;
+uniform float lightMarkerSize;
 varying vec3 vPosition;
 varying vec3 vNormal;
 
@@ -13,6 +15,7 @@ void main() {
     vPosition = (ModelViewMatrix * vec4(vertex, 1.0)).xyz;
     vNormal = (ModelViewMatrix * vec4(normal, 0.0)).xyz;
     gl_Position = ModelViewProjectionMatrix * vec4(vertex,1.0);
+    gl_PointSize = isLightMarker ? lightMarkerSize : 1.0;
 }`;
 
 
@@ -28,10 +31,20 @@ const fragmentShaderSource = `
 
 uniform vec4 color;
 uniform vec3 lightPosition;
+uniform bool isLightMarker;
 varying vec3 vPosition;
 varying vec3 vNormal;
 
 void main() {
+    if (isLightMarker) {
+        vec2 pointOffset = gl_PointCoord - vec2(0.5);
+        if (dot(pointOffset, pointOffset) > 0.25) {
+            discard;
+        }
+        gl_FragColor = vec4(1.0);
+        return;
+    }
+
     vec3 normal = normalize(vNormal);
     // // Alternative normal from fragment derivatives:
     //vec3 normal = normalize(cross(dFdx(vPosition), dFdy(vPosition)));
