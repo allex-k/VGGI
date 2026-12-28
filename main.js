@@ -12,6 +12,12 @@ const lightOrbitRadius = 5;
 const lightOrbitHeight = 3;
 const lightOrbitSpeed = 0.0005;
 const lightMarkerSize = 28;
+let textureScale = 2.0;
+const textureScaleMin = 0.25;
+const textureScaleMax = 8.0;
+const texturePivotStep = 0.02;
+const textureScaleStep = 1.1;
+const texturePivot = { u: 0.5, v: 0.5 };
 
 // Constructor
 function ShaderProgram(name, program) {
@@ -35,6 +41,8 @@ function ShaderProgram(name, program) {
     this.iAlbedoTexture             = -1;
     this.iNormalTexture = -1;
     this.iSpecularTexture = -1;
+    this.iTextureScale = -1;
+    this.iTexturePivot = -1;
 
     this.Use = function() {
         gl.useProgram(this.prog);
@@ -69,6 +77,8 @@ function draw(time = performance.now()) {
 
     gl.uniformMatrix4fv(shProgram.iModelViewMatrix, false, matAccum1 );
     gl.uniformMatrix4fv(shProgram.iModelViewProjectionMatrix, false, modelViewProjection );
+    gl.uniform1f(shProgram.iTextureScale, textureScale);
+    gl.uniform2f(shProgram.iTexturePivot, texturePivot.u, texturePivot.v);
     gl.activeTexture(gl.TEXTURE0);
     gl.bindTexture(gl.TEXTURE_2D, albedoTexture);
     gl.activeTexture(gl.TEXTURE1);
@@ -120,6 +130,8 @@ function initGL() {
     shProgram.iAlbedoTexture             = gl.getUniformLocation(prog, "albedoTexture");
     shProgram.iNormalTexture             = gl.getUniformLocation(prog, "normalTexture");
     shProgram.iSpecularTexture           = gl.getUniformLocation(prog, "specularTexture");
+    shProgram.iTextureScale              = gl.getUniformLocation(prog, "textureScale");
+    shProgram.iTexturePivot              = gl.getUniformLocation(prog, "texturePivot");
     shProgram.iColor                     = gl.getUniformLocation(prog, "color");
 
     gl.activeTexture(gl.TEXTURE0);
@@ -268,6 +280,8 @@ function init() {
     const vSlider = document.getElementById("v-granularity");
     const uValue = document.getElementById("u-granularity-value");
     const vValue = document.getElementById("v-granularity-value");
+    const texturePivotValue = document.getElementById("texture-pivot-value");
+    const textureScaleValue = document.getElementById("texture-scale-value");
     const updateGranularity = () => {
         uValue.textContent = uSlider.value;
         vValue.textContent = vSlider.value;
@@ -276,6 +290,50 @@ function init() {
     };
     uSlider.addEventListener("input", updateGranularity);
     vSlider.addEventListener("input", updateGranularity);
+
+    const updateTextureControls = () => {
+        texturePivotValue.textContent =
+            `U: ${texturePivot.u.toFixed(2)}, V: ${texturePivot.v.toFixed(2)}`;
+        textureScaleValue.textContent = `${textureScale.toFixed(2)}x`;
+        draw();
+    };
+    window.addEventListener("keydown", event => {
+        if (event.target instanceof HTMLInputElement) {
+            return;
+        }
+
+        let changed = true;
+        switch (event.key.toLowerCase()) {
+            case "a":
+                texturePivot.u = Math.max(0, texturePivot.u - texturePivotStep);
+                break;
+            case "d":
+                texturePivot.u = Math.min(1, texturePivot.u + texturePivotStep);
+                break;
+            case "w":
+                texturePivot.v = Math.min(1, texturePivot.v + texturePivotStep);
+                break;
+            case "s":
+                texturePivot.v = Math.max(0, texturePivot.v - texturePivotStep);
+                break;
+            case "-":
+            case "_":
+                textureScale = Math.min(textureScaleMax, textureScale * textureScaleStep);
+                break;
+            case "+":
+            case "=":
+                textureScale = Math.max(textureScaleMin, textureScale / textureScaleStep);
+                break;
+            default:
+                changed = false;
+        }
+
+        if (changed) {
+            event.preventDefault();
+            updateTextureControls();
+        }
+    });
+    updateTextureControls();
 
     canvas.addEventListener("wheel", event => {
         event.preventDefault();

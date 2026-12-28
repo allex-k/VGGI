@@ -1,5 +1,5 @@
-# PA №3
-Control Task(Texturing)
-Kravchuk Oleksandr ТР-61мп
+# РГР
+Розрахункова і графічна робота
+Кравчук Олександр ТР-61 ТР-61мп
 
-![screenshot](./screenshots/control_task.png)
+![screenshot](./screenshots/РГР_1.png)
